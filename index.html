@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FinanceWise | Financial Literacy Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root{--bg:#f3f6fa;--card:#fff;--ink:#17243a;--muted:#718096;--blue:#2272b4;--cyan:#15afdd;--green:#52a870;--pink:#c85070;--gold:#c89930;--line:#e7edf4}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:#14283f;color:white;padding:24px max(22px,calc((100% - 1280px)/2));}
+header .eyebrow{color:#8ddcf2;text-transform:uppercase;letter-spacing:2px;font-size:11px;font-weight:700}
+h1{margin:7px 0 5px;font-size:28px}header p{margin:0;color:#c4d2e1}
+.wrap{max-width:1280px;margin:22px auto;padding:0 18px}
+.toolbar,.tabs{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+select,.tab{border:1px solid var(--line);background:white;border-radius:9px;padding:10px 12px;color:var(--ink)}
+.tab{cursor:pointer;font-weight:650}.tab.active{background:var(--blue);color:#fff;border-color:var(--blue)}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px;background:#fff;padding:14px;border:1px solid var(--line);border-radius:13px;margin-bottom:16px}
+.filters label{display:block;color:var(--muted);font-size:11px;font-weight:700;margin:0 0 5px}
+.filters select{width:100%}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0;box-shadow:0 3px 12px #1a365008}
+.kpi{grid-column:span 3}.kpi .label{color:var(--muted);font-size:12px}.kpi .value{font-size:28px;font-weight:750;margin-top:8px}.kpi .sub{font-size:11px;color:var(--muted);margin-top:3px}
+.chart{grid-column:span 6;min-height:300px}.wide{grid-column:span 12}.half{grid-column:span 6}
+.card h3{font-size:14px;margin:0 0 14px}.canvas-wrap{height:245px;position:relative}
+.note{color:var(--muted);font-size:12px;margin:14px 2px 24px}
+.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%;font-size:12px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--muted);background:#f8fafc}
+.hidden{display:none}
+@media(max-width:800px){.kpi{grid-column:span 6}.chart,.half{grid-column:span 12}h1{font-size:23px}}
+@media(max-width:440px){.kpi{grid-column:span 12}}
+</style>
+</head>
+<body>
+<header><div class="eyebrow">Financial literacy analytics</div><h1>FinanceWise</h1><p>Explore learner progress, financial confidence and recommended learning pathways.</p></header>
+<main class="wrap">
+  <div class="tabs">
+    <button class="tab active" data-page="journey">Learner Journey &amp; Progress</button>
+    <button class="tab" data-page="educator">Educator Cohort Dashboard</button>
+  </div>
+  <section class="filters">
+    <div><label for="age">AGE GROUP</label><select id="age"><option value="">All age groups</option></select></div>
+    <div><label for="status">EMPLOYMENT STATUS</label><select id="status"><option value="">All statuses</option></select></div>
+    <div><label for="goal">PRIMARY GOAL</label><select id="goal"><option value="">All goals</option></select></div>
+    <div><label for="income">MONTHLY INCOME BAND</label><select id="income"><option value="">All income bands</option></select></div>
+    <div><label for="confidence">FINANCIAL CONFIDENCE</label><select id="confidence"><option value="">All levels</option><option>Low</option><option>Moderate</option><option>High</option></select></div>
+  </section>
+
+  <section id="journey" class="grid">
+    <div class="card kpi"><div class="label">Total learners</div><div class="value" id="learnersKpi">—</div><div class="sub">Learners in selected cohort</div></div>
+    <div class="card kpi"><div class="label">Avg pre-assessment</div><div class="value" id="preKpi">—</div><div class="sub">Baseline score</div></div>
+    <div class="card kpi"><div class="label">Avg post-assessment</div><div class="value" id="postKpi">—</div><div class="sub">Score after learning</div></div>
+    <div class="card kpi"><div class="label">Avg score improvement</div><div class="value" id="gainKpi">—</div><div class="sub">Percentage-point change</div></div>
+    <div class="card chart"><h3>Knowledge Journey: Pre vs Post Scores by Area</h3><div class="canvas-wrap"><canvas id="topicChart"></canvas></div></div>
+    <div class="card chart"><h3>Assessment Progress by Age Group</h3><div class="canvas-wrap"><canvas id="ageChart"></canvas></div></div>
+    <div class="card chart"><h3>Learning Gain by Knowledge Area</h3><div class="canvas-wrap"><canvas id="gainChart"></canvas></div></div>
+    <div class="card chart"><h3>Quiz Performance by Engagement Level</h3><div class="canvas-wrap"><canvas id="engagementChart"></canvas></div></div>
+  </section>
+
+  <section id="educator" class="grid hidden">
+    <div class="card chart"><h3>Cohort Performance by Employment Status</h3><div class="table-wrap"><table id="cohortTable"></table></div></div>
+    <div class="card chart"><h3>Average Score Improvement by Age Group</h3><div class="canvas-wrap"><canvas id="improvementChart"></canvas></div></div>
+    <div class="card chart"><h3>Weakest Knowledge Areas</h3><div class="canvas-wrap"><canvas id="weakChart"></canvas></div></div>
+    <div class="card chart"><h3>Learning Engagement Mix</h3><div class="canvas-wrap"><canvas id="engageMixChart"></canvas></div></div>
+    <div class="card chart"><h3>Recommended Learning Modules</h3><div class="canvas-wrap"><canvas id="modulesChart"></canvas></div></div>
+    <div class="card chart"><h3>Emergency Fund Habit Strength</h3><div class="canvas-wrap"><canvas id="emergencyChart"></canvas></div></div>
+  </section>
+  <p class="note">Portfolio demonstration built from the supplied synthetic CSV datasets. Figures update when filters change. This is a static public dashboard; it does not connect live to Databricks.</p>
+</main>
+<script>
+let learners=[], topics=[], charts={}, page='journey';
+const colors=['#15AFDD','#2375A8','#52A870','#C85070','#C89930','#8064A2','#5A9B91'];
+const $=id=>document.getElementById(id);
+const avg=a=>a.length?a.reduce((x,y)=>x+(Number(y)||0),0)/a.length:0;
+const pct=n=>`${n.toFixed(1)}%`;
+function confidence(r){let v=['confidence_budgeting','confidence_saving','confidence_credit','confidence_insurance','confidence_investing','confidence_tax','confidence_fraud'].reduce((s,k)=>s+Number(r[k]||0),0)/7;return v<2.5?'Low':v<3.5?'Moderate':'High'}
+function engagement(r){let keys=['habit_budgeting','habit_tracking_spending','habit_regular_saving','habit_emergency_fund','habit_repayment_planning','habit_product_comparison','habit_verify_info','habit_fraud_checks','habit_goal_review'];let v=keys.reduce((s,k)=>s+Number(r[k]||0),0)/9;return v<2.5?'Low':v<3.5?'Medium':'High'}
+function fill(id,vals){let s=$(id),old=s.value;[...new Set(vals)].sort().forEach(v=>{let o=document.createElement('option');o.value=v;o.textContent=v;s.appendChild(o)});s.value=old}
+function filtered(){return learners.filter(r=>(!$('age').value||r.age_group===$('age').value)&&(! $('status').value||r.status===$('status').value)&&(! $('goal').value||r.primary_goal===$('goal').value)&&(! $('income').value||r.income_band===$('income').value)&&(! $('confidence').value||confidence(r)===$('confidence').value))}
+function filteredTopics(ids){let set=new Set(ids);return topics.filter(t=>set.has(t.learner_id))}
+function draw(id,type,labels,datasets,extra={}){if(charts[id])charts[id].destroy();charts[id]=new Chart($(id),{type,data:{labels,datasets},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'}},...extra}})}
+function group(rows,key,metric){let m={};rows.forEach(r=>(m[r[key]]??=[]).push(Number(r[metric]||0)));return m}
+function render(){
+ let rows=filtered(),ids=rows.map(r=>r.learner_id),ts=filteredTopics(ids);
+ $('learnersKpi').textContent=rows.length;
+ $('preKpi').textContent=pct(avg(rows.map(r=>r.pre_total_pct)));
+ $('postKpi').textContent=pct(avg(rows.map(r=>r.post_total_pct)));
+ $('gainKpi').textContent=avg(rows.map(r=>Number(r.post_total_pct)-Number(r.pre_total_pct))).toFixed(1)+' pts';
+ let byTopic={};ts.forEach(t=>(byTopic[t.topic]??=[]).push(t));
+ let topicLabels=Object.keys(byTopic).sort();
+ draw('topicChart','bar',topicLabels,[{label:'Pre-assessment',data:topicLabels.map(k=>avg(byTopic[k].map(x=>x.pre_score_pct))),backgroundColor:'#2375A8'},{label:'Post-assessment',data:topicLabels.map(k=>avg(byTopic[k].map(x=>x.post_score_pct))),backgroundColor:'#15AFDD'}]);
+ let ag=group(rows,'age_group','pre_total_pct'), ag2=group(rows,'age_group','post_total_pct'), al=Object.keys(ag).sort();
+ draw('ageChart','line',al,[{label:'Pre %',data:al.map(k=>avg(ag[k])),borderColor:'#2375A8',backgroundColor:'#2375A8'},{label:'Post %',data:al.map(k=>avg(ag2[k])),borderColor:'#15AFDD',backgroundColor:'#15AFDD'}]);
+ draw('gainChart','bar',topicLabels,[{label:'Improvement (pts)',data:topicLabels.map(k=>avg(byTopic[k].map(x=>x.post_score_pct-x.pre_score_pct))),backgroundColor:colors}]);
+ let em={};rows.forEach(r=>(em[engagement(r)]??=[]).push(Number(r.post_total_pct)));
+ let el=['Low','Medium','High'].filter(k=>em[k]);draw('engagementChart','bar',el,[{label:'Average post score %',data:el.map(k=>avg(em[k])),backgroundColor:colors}]);
+ let statuses=group(rows,'status','pre_total_pct'), statusKeys=Object.keys(statuses).sort();
+ $('cohortTable').innerHTML='<thead><tr><th>Status</th><th>Learners</th><th>Avg Pre %</th><th>Avg Post %</th><th>Avg Improvement</th></tr></thead><tbody>'+statusKeys.map(k=>{let a=rows.filter(r=>r.status===k);return `<tr><td>${k}</td><td>${a.length}</td><td>${pct(avg(a.map(x=>x.pre_total_pct)))}</td><td>${pct(avg(a.map(x=>x.post_total_pct)))}</td><td>${(avg(a.map(x=>x.post_total_pct-x.pre_total_pct))).toFixed(1)} pts</td></tr>`}).join('')+'</tbody>';
+ let imp=group(rows,'age_group','post_total_pct'), il=Object.keys(imp).sort();
+ draw('improvementChart','bar',il,[{label:'Improvement (pts)',data:il.map(k=>avg(rows.filter(r=>r.age_group===k).map(r=>r.post_total_pct-r.pre_total_pct))),backgroundColor:colors}]);
+ let weak={};ts.forEach(t=>{if(!weak[t.learner_id]||t.pre_score_pct<weak[t.learner_id].score)weak[t.learner_id]={topic:t.topic,score:t.pre_score_pct}});
+ let w={};Object.values(weak).forEach(x=>w[x.topic]=(w[x.topic]||0)+1);let wl=Object.keys(w).sort((a,b)=>w[b]-w[a]);
+ draw('weakChart','bar',wl,[{label:'Learners',data:wl.map(k=>w[k]),backgroundColor:colors}]);
+ let e={};rows.forEach(r=>e[engagement(r)]=(e[engagement(r)]||0)+1);
+ draw('engageMixChart','doughnut',Object.keys(e),[{data:Object.values(e),backgroundColor:colors}]);
+ let mods={};rows.forEach(r=>(r.recommended_modules||'').split(';').map(x=>x.trim()).filter(Boolean).forEach(x=>mods[x]=(mods[x]||0)+1));
+ let ml=Object.keys(mods).sort((a,b)=>mods[b]-mods[a]).slice(0,10);
+ draw('modulesChart','bar',ml,[{label:'Recommendations',data:ml.map(k=>mods[k]),backgroundColor:colors}],{indexAxis:'y'});
+ let ef={Strong:0,Moderate:0,Weak:0};rows.forEach(r=>{let v=Number(r.habit_emergency_fund);ef[v>=4?'Strong':v===3?'Moderate':'Weak']++});
+ draw('emergencyChart','doughnut',Object.keys(ef),[{data:Object.values(ef),backgroundColor:colors}]);
+}
+async function loadCsv(path){let text=await (await fetch(path)).text();let lines=text.trim().split(/\r?\n/);let headers=lines.shift().split(',');return lines.map(line=>{let vals=[],cur='',q=false;for(let i=0;i<line.length;i++){let c=line[i];if(c==='"'){if(q&&line[i+1]==='"'){cur+='"';i++}else q=!q}else if(c===','&&!q){vals.push(cur);cur=''}else cur+=c}vals.push(cur);let o={};headers.forEach((h,i)=>o[h]=vals[i]??'');return o})}
+(async()=>{try{learners=await loadCsv('data/learners.csv');topics=await loadCsv('data/topic_scores.csv');['age','status','goal','income'].forEach((id,i)=>fill(id,[...new Set(learners.map(r=>r[['age_group','status','primary_goal','income_band'][i]]))]));document.querySelectorAll('select').forEach(s=>s.addEventListener('change',render));render()}catch(e){document.querySelector('main').insertAdjacentHTML('afterbegin','<p style="color:#b42318">Could not load the CSV files. Make sure the data folder is uploaded with index.html.</p>');console.error(e)}})();
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{page=b.dataset.page;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));$('journey').classList.toggle('hidden',page!=='journey');$('educator').classList.toggle('hidden',page!=='educator')}));
+</script>
+</body></html>
